@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Linked Lists: how the Java code runs</title>
+<style>
+:root{--ink:#14213D;--mu:#4A5568;--ln:#B8C4D0;--ac:#E8590C;--hl:#FFE066;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:#fff;color:var(--ink);font-family:"Segoe UI",system-ui,sans-serif}
+html.h,html.h body{height:100%;overflow:hidden}
+html.h body{display:flex;flex-direction:column}
+#bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:8px 12px;border-bottom:3px solid var(--ink);background:#fff}
+#bar h1{font-size:18px;margin:0 4px 0 0}
+.seg{display:flex}.seg button+button{margin-left:-2px}
+button,select{font:inherit;font-size:16px;font-weight:700;padding:5px 12px;border:2px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer;border-radius:0}
+button.on{background:var(--ink);color:#fff}
+button:focus-visible,select:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+#pl{background:var(--ac);border-color:var(--ac);color:#fff}
+#ct{font-weight:700;color:var(--mu);margin-left:auto}
+#main{padding:10px 12px;gap:10px}
+html.h #main{flex:1;min-height:0;display:grid;grid-template-columns:24fr 58fr 18fr}
+.pn{border:2px solid var(--ln);border-radius:8px;display:flex;flex-direction:column;min-height:0;min-width:0}
+.pn h2{margin:0;padding:5px 10px;font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--mu);border-bottom:2px solid var(--ln)}
+.bd{flex:1;min-height:0;overflow:auto;position:relative}
+#code{margin:0;padding:6px 0;font:15px/1.65 Consolas,Menlo,monospace}
+html.v #code{font-size:18px}
+.l{display:block;white-space:pre;padding:0 10px;border-left:7px solid transparent}
+.l.on{background:var(--hl);border-left-color:var(--ac);font-weight:700}
+#vars{display:flex;flex-wrap:wrap;gap:4px 24px;padding:6px 12px;font:700 24px Consolas,Menlo,monospace;min-height:44px;border-bottom:2px solid var(--ln)}
+#vars b{color:var(--ac)}
+#sv{flex:1;min-height:0}
+#sv svg{display:block;width:100%;height:100%}
+#exp{padding:8px 12px;font-size:18px;line-height:1.5}
+#exp p{margin:0}
+code{background:#EEF2F6;padding:0 4px;border-radius:3px;font-family:Consolas,Menlo,monospace}
+.ar{fill:none;stroke:#14213D;stroke-width:5;stroke-linecap:round}
+.ar.ch{stroke:#E8590C;stroke-width:8}
+.ar.fd{stroke:#9AA5B1;stroke-dasharray:10 8}
+.dv{font:700 46px Consolas,Menlo,monospace;text-anchor:middle;fill:#14213D}
+.nl{font:600 34px "Segoe UI",sans-serif;fill:#4A5568}
+.pt{font:700 36px "Segoe UI",sans-serif;fill:#fff;text-anchor:middle}
+html.v{height:auto}
+html.v body{display:block}
+html.v #bar{position:sticky;top:0;z-index:5}
+html.v #main{display:block;padding-top:0}
+html.v #pc{height:calc((100vh - var(--bh,70px))*.3 - 8px);margin-bottom:8px}
+html.v #pv{height:calc((100vh - var(--bh,70px))*.7)}
+html.v #pe{margin-top:8px}
+</style></head>
+<body>
+<div id="bar">
+<h1>Linked Lists</h1>
+<div class="seg" id="tp"><button data-v="s">Singly</button><button data-v="c">Circular</button><button data-v="d">Doubly</button></div>
+<select id="os" aria-label="Operation"><optgroup label="Insert"><option value="if">insertFirst</option><option value="il">insertLast</option><option value="ip" selected>insertAtPosition</option></optgroup><optgroup label="Delete"><option value="df">deleteFirst</option><option value="dl">deleteLast</option><option value="dp">deleteAtPosition</option></optgroup><optgroup label="Other"><option value="se">search</option><option value="pr">printList</option></optgroup></select>
+<label>list <select id="ls"><option value="0">empty</option><option value="1">1 node</option><option value="4" selected>4 nodes</option></select></label>
+<label id="al"><span id="an">position</span> <select id="ps"></select></label>
+<button id="pr">Previous</button><button id="pl">Play</button><button id="nx">Next</button><button id="rs">Replay</button>
+<div class="seg" id="ly"><button data-v="h">Horizontal</button><button data-v="v">Vertical</button></div>
+<span id="ct"></span>
+</div>
+<div id="main">
+<div class="pn" id="pc"><h2>Java code</h2><div class="bd" id="cb"><pre id="code"></pre></div></div>
+<div class="pn" id="pv"><h2>Visual</h2><div id="vars"></div><div id="sv"></div></div>
+<div class="pn" id="pe"><h2>What is happening</h2><div class="bd"><div id="exp" aria-live="polite"></div></div></div>
+</div>
+<script>
+const $=i=>document.getElementById(i),E=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;'),X=s=>E(s).replace(/~(.+?)~/g,'<code>$1</code>');
+const V0=[10,20,30,40],R=document.documentElement;
+let T='s',OP='ip',LS=4,P=3,steps=[],cd=[],k=0,tm=null,st,LAY;
+
+function code(){
+ const D=T==='d',C=T==='c',S=T==='s',nd=D?'DNode':'Node',em=['    if (head == null) {','        System.out.println("List is empty.");','        return;','    }'],nn=`    ${nd} newNode = new ${nd}(item);`,cur=`    ${nd} current = head;`;
+ switch(OP){
+ case'if':return['public void insertFirst(int item) {',nn,...(S?['    newNode.next = head;','    head = newNode;']:['    if (head == null) {','        head = newNode;','        tail = newNode;','    } else {','        newNode.next = head;',...(D?['        head.prev = newNode;']:[]),'        head = newNode;','    }',...(C?['    tail.next = head;']:[])]),'    size++;','}'];
+ case'il':return S?['public void insertLast(int item) {','    if (head == null) {','        insertFirst(item);','        return;','    }',nn,cur,'    while (current.next != null) {','        current = current.next;','    }','    current.next = newNode;','    size++;','}']
+  :['public void insertLast(int item) {',nn,`    if (${D?'tail':'head'} == null) {`,'        head = newNode;','        tail = newNode;','    } else {','        tail.next = newNode;',...(D?['        newNode.prev = tail;']:[]),'        tail = newNode;','    }',...(C?['    tail.next = head;']:[]),'    size++;','}'];
+ case'df':return['public void deleteFirst() {',...em,...(S?['    head = head.next;']:['    if (size == 1) {','        head = null;','        tail = null;','    } else {',...(D?['        DNode temp = head;','        head = head.next;','        head.prev = null;','        temp.next = null;']:['        head = head.next;','        tail.next = head;']),'    }']),'    size--;','}'];
+ case'dl':return['public void deleteLast() {',...em,'    if (size == 1) { deleteFirst(); return; }','',...(D?['    DNode temp = tail;','    tail = tail.prev;','    tail.next = null;','    temp.prev = null;']:[cur,'    int index = 1;','    while (index < size - 1) {','        current = current.next;','        index++;','    }',...(S?['    current.next = null;']:['    tail = current;','    tail.next = head;'])]),'    size--;','}'];
+ case'se':return['public int search(int item) {',cur,'    int index = 1;',`    while (${C?'index <= size':'current != null'}) {`,'        if (current.data == item)','            return index;','        current = current.next;','        index++;','    }','    return -1;','}'];
+ case'pr':return C?['public void printList() {','    if (head == null) {','        System.out.println("List is empty");','        return;','    }',cur,'    int index = 1;','    while (index <= size) {','        System.out.print(current.data + " -> ");','        current = current.next;','        index++;','    }','    System.out.println("(back to head)");','}']
+  :['public void printList() {',cur,...(D?['    System.out.print("null <-> ");']:[]),'    while (current != null) {',`        System.out.print(current.data + " ${D?'<->':'->'} ");`,'        current = current.next;','    }','    System.out.println("null");','}'];
+ case'ip':return['public void insertAtPosition(int item, int position) {','    if (position < 1 || position > size + 1) {','        System.out.println("Invalid position.");','        return;','    }','    if (position == 1) { insertFirst(item); return; }','    if (position == size + 1) { insertLast(item); return; }','',cur,'    int index = 1;','    while (index < position - 1) {','        current = current.next;','        index++;','    }',nn,'    newNode.next = current.next;',...(D?['    newNode.prev = current;','    current.next.prev = newNode;']:[]),'    current.next = newNode;','    size++;','}'];
+ }
+ return['public void deleteAtPosition(int position) {',...em,'    if (position < 1 || position > size) {','        System.out.println("Invalid position.");','        return;','    }','    if (position == 1) { deleteFirst(); return; }','    if (position == size) { deleteLast(); return; }','',cur,'    int index = 1;',`    while (index < position${D?'':' - 1'}) {`,'        current = current.next;','        index++;','    }',...(D?['    current.prev.next = current.next;','    current.next.prev = current.prev;','    current.next = null;','    current.prev = null;']:['    current.next = current.next.next;']),'    size--;','}'];
+}
+
+function gen(){
+ const D=T==='d',C=T==='c',S=T==='s',o=[],N={};
+ for(let i=0;i<LS;i++)o.push(i);
+ o.forEach((id,i)=>N[id]={d:V0[i],n:o[i+1]??(C?0:null),p:D?(o[i-1]??null):null});
+ st={N,order:o,fl:{},ptr:LS?(S?{head:0}:{head:0,tail:LS-1}):{},v:{size:LS}};steps=[];cd=code();
+ const rec=(a,txt,ch=[])=>{const[sub,nth]=Array.isArray(a)?a:[a,0],m=[];cd.forEach((l,i)=>{if(l.includes(sub))m.push(i)});steps.push({ln:m[nth]??-1,txt,ch,s:JSON.parse(JSON.stringify(st))})};
+ const kind=S?'Singly: every node has one link, ~next~. The last node points to ~null~.':C?'Circular: every node has one link, ~next~, and the last node points back to the head (the long loop arrow).':'Doubly: every node has two links, ~prev~ and ~next~. The first ~prev~ and the last ~next~ are ~null~.';
+ const mkN=sl=>{N.new={d:50,n:null,p:null};st.fl.new=sl;st.ptr.newNode='new'},land=()=>{delete st.fl.new},ALL=a=>new Proxy({},{get:()=>a});
+ const cnt=()=>{st.v.size=o.length},pl=x=>`${x} node${x==1?'':'s'}`,sz=(A,w)=>{cnt();rec(A.sz,`~size${w}~: the list has ${pl(o.length)}.`)};
+ const emptyMsg='~head == null~ is true: the list is empty. It prints “List is empty.” and returns.';
+ const insFirst=A=>{
+  const e=!o.length,h=o[0],t=o[o.length-1];
+  mkN(0);rec(A.new,'~newNode~ is created and holds 50. It is not linked yet.');
+  if(e){
+   if(S){rec(A.nn,'~newNode.next = head~: head is null, so the new node’s next stays null.');o.push('new');land();st.ptr.head='new';rec(A.hd,'~head = newNode~: the list now has one node.')}
+   else{rec(A.em,'~head == null~ is true: the list is empty.');o.push('new');land();st.ptr.head='new';rec(A.ehd,'~head = newNode~: head points to the only node.');st.ptr.tail='new';rec(A.etl,'~tail = newNode~: tail points to the same node.');
+    if(C){N.new.n='new';rec(A.tn,'~tail.next = head~: the only node points to itself, so the list is circular even with one node.',['new.n'])}}
+  }else{
+   if(!S)rec(A.em,'~head == null~ is false: the list has nodes.');
+   N.new.n=h;rec(A.nn,'~newNode.next = head~: the new node points to the old head.',['new.n']);
+   if(D){N[h].p='new';rec(A.hp,'~head.prev = newNode~: the old head points back to the new node.',[h+'.p'])}
+   o.unshift('new');land();st.ptr.head='new';rec(A.hd,'~head = newNode~: head now points to the new node.');
+   if(C){N[t].n='new';rec(A.tn,'~tail.next = head~: the tail points to the new head, keeping the loop closed.',[t+'.n'])}}
+  sz(A,'++')};
+ const insLast=A=>{
+  const e=!o.length,L=o.length-1,t=o[L],q=D?'~tail == null~':'~head == null~';
+  if(S&&e){rec(A.em,'~head == null~ is true: the list is empty, so ~insertFirst(item)~ does the work.');insFirst(ALL(A.call));return}
+  mkN(o.length);rec(A.new,'~newNode~ is created and holds 50. It is not linked yet.');
+  if(S){
+   rec(A.em,'~head == null~ is false: the list has nodes.');st.ptr.current=o[0];rec(A.cur,'~current~ starts at the head.');
+   for(let i=0;i<L;i++){rec(A.wh,'~current.next != null~ is true: current is not the last node yet.');st.ptr.current=o[i+1];rec(A.mv,'~current = current.next~: move one node forward.')}
+   rec(A.wh,'~current.next != null~ is false: current is the last node.');
+   N[t].n='new';o.push('new');land();rec(A.lk,'~current.next = newNode~: the last node now points to the new node.',[t+'.n']);
+  }else if(e){
+   rec(A.em,q+' is true: the list is empty.');o.push('new');land();st.ptr.head='new';rec(A.ehd,'~head = newNode~: head points to the only node.');st.ptr.tail='new';rec(A.etl,'~tail = newNode~: tail points to the same node.');
+   if(C){N.new.n='new';rec(A.tn,'~tail.next = head~: the only node points to itself.',['new.n'])}
+  }else{
+   rec(A.em,q+' is false: the list has nodes.');N[t].n='new';o.push('new');land();
+   rec(A.l1,'~tail.next = newNode~: the old tail points to the new node.',[t+'.n']);
+   if(D){N.new.p=t;rec(A.l2,'~newNode.prev = tail~: the new node points back to the old tail.',['new.p'])}
+   st.ptr.tail='new';rec(D?A.l3:A.l2,'~tail = newNode~: tail moves to the new node. No walking needed.');
+   if(C){N.new.n=o[0];rec(A.tn,'~tail.next = head~: the new tail points back to the head.',['new.n'])}}
+  sz(A,'++')};
+ const delFirst=A=>{
+  const n0=o.length;
+  if(!n0){rec(A.em,emptyMsg);return}
+  rec(A.em,'~head == null~ is false: the list has nodes.');
+  const old=o[0];
+  if(S){st.fl[old]=0;o.shift();if(o.length)st.ptr.head=o[0];else delete st.ptr.head;
+   rec(A.hd,'~head = head.next~: head moves to the second node'+(n0==1?' (null), so the list is now empty':'')+'. The old head (red, dashed) is unreachable, so Java’s garbage collector can free it.')}
+  else{
+   rec(A.s1,`~size == 1~ is ${n0==1?'true: there is only one node':'false: there is more than one node'}.`);
+   if(n0==1){st.fl[old]=0;o.shift();delete st.ptr.head;delete st.ptr.tail;rec(A.one,'~head = null~ and ~tail = null~: the list is empty. The old node is unreachable.')}
+   else if(C){const tl=st.ptr.tail;st.fl[old]=0;o.shift();st.ptr.head=o[0];rec(A.hd,'~head = head.next~: head moves to the second node. The old head is unreachable.');N[tl].n=o[0];rec(A.tn,'~tail.next = head~: the tail points to the new head, keeping the loop closed.',[tl+'.n'])}
+   else{st.ptr.temp=old;rec(A.tmp,'~temp~ remembers the old head.');st.ptr.head=o[1];rec(A.hd,'~head = head.next~: head moves to the second node.');
+    N[o[1]].p=null;st.fl[old]=0;o.shift();rec(A.hp,'~head.prev = null~: the new head has nothing before it. The old node is unreachable.',[o[0]+'.p']);
+    N[old].n=null;rec(A.tnx,'~temp.next = null~: cut the old node’s forward link.',[old+'.n'])}}
+  sz(A,'--')};
+ const delLast=A=>{
+  const n0=o.length;
+  if(!n0){rec(A.em,emptyMsg);return}
+  rec(A.em,'~head == null~ is false: the list has nodes.');rec(A.s1,`~size == 1~ is ${n0==1?'true':'false'}.`);
+  if(n0==1){st.fl[o[0]]=0;o.shift();delete st.ptr.head;delete st.ptr.tail;cnt();rec(A.s1,'~deleteFirst()~ runs and we return: head and tail become null. The only node is unreachable.');return}
+  const last=o[n0-1],prev=o[n0-2];
+  if(D){st.ptr.temp=last;rec(A.tmp,'~temp~ remembers the last node.');st.ptr.tail=prev;rec(A.tl2,'~tail = tail.prev~: tail moves back one node.');
+   N[prev].n=null;st.fl[last]=n0-1;o.pop();rec(A.tnn,'~tail.next = null~: the new tail has nothing after it. The old tail is unreachable.',[prev+'.n']);
+   N[last].p=null;rec(A.tp,'~temp.prev = null~: cut the old node’s backward link.',[last+'.p']);
+  }else{
+   st.ptr.current=o[0];rec(A.cur,'~current~ starts at the head.');st.v.index=1;rec(A.ix,'~index~ starts at 1.');
+   for(let i=1;i<n0-1;i++){rec(A.wh,`~index < size - 1~ means ${i} < ${n0-1}: true, so current moves forward.`);st.ptr.current=o[i];rec(A.mv,'~current = current.next~: move one node forward.');st.v.index=i+1;rec(A.inc,`~index++~: index is now ${i+1}.`)}
+   rec(A.wh,`${n0-1} < ${n0-1} is false: leave the loop. ~current~ is the node before the last one.`);
+   const cu=st.ptr.current;
+   if(S){N[cu].n=null;st.fl[last]=n0-1;o.pop();rec(A.fin,'~current.next = null~: cut the last node. It is unreachable now.',[cu+'.n'])}
+   else{st.ptr.tail=cu;rec(A.tl,'~tail = current~: tail moves to the node before the old last node.');N[cu].n=o[0];st.fl[last]=n0-1;o.pop();rec(A.tn,'~tail.next = head~: the new tail points back to the head. The old last node is unreachable.',[cu+'.n'])}}
+  sz(A,'--')};
+ const IF={new:'newNode = new',em:'head == null',nn:'newNode.next = head',hp:'head.prev = newNode',ehd:['head = newNode',0],etl:'tail = newNode',tn:'tail.next = head',hd:['head = newNode',S?0:1],sz:'size++'};
+ const IL={new:'newNode = new',em:D?'tail == null':'head == null',call:'insertFirst(item)',cur:'current = head',wh:'while (current.next',mv:'current = current.next',lk:'current.next = newNode',ehd:'head = newNode',etl:['tail = newNode',0],l1:'tail.next = newNode',l2:D?'newNode.prev = tail':['tail = newNode',1],l3:['tail = newNode',1],tn:'tail.next = head',sz:'size++'};
+ const DF={em:'head == null',s1:'size == 1',one:'head = null',hd:'head = head.next',tn:'tail.next = head',tmp:'DNode temp = head',hp:'head.prev = null',tnx:'temp.next = null',sz:'size--'};
+ const DL={em:'head == null',s1:'size == 1',cur:'current = head',ix:'int index',wh:'while (index',mv:'current = current.next',inc:'index++',fin:'current.next = null',tl:'tail = current',tn:'tail.next = head',tmp:'DNode temp = tail',tl2:'tail = tail.prev',tnn:'tail.next = null',tp:'temp.prev = null',sz:'size--'};
+ const n=o.length,p=P,list=n?'a list of '+pl(n):'an empty list';
+ if(OP==='if'){rec('public void',`~insertFirst(50)~ runs on ${list}. ${kind}`);insFirst(IF)}
+ else if(OP==='il'){rec('public void',`~insertLast(50)~ runs on ${list}. ${kind}`);insLast(IL)}
+ else if(OP==='df'){rec('public void',`~deleteFirst()~ runs on ${list}. ${kind}`);delFirst(DF)}
+ else if(OP==='dl'){rec('public void',`~deleteLast()~ runs on ${list}. ${kind}`);delLast(DL)}
+ else if(OP==='ip'){
+  st.v={item:50,position:p,size:n};
+  rec('public void',`~insertAtPosition(50, ${p})~ runs on ${list}. Positions are 1-based. ${kind}`);
+  rec('position < 1',`Validation: ${p} is between 1 and ~size + 1~ (${n+1}), so it is valid.`);
+  if(p==1){rec('position == 1','~position == 1~ is true, so ~insertFirst(item)~ runs and we return.');insFirst(ALL('position == 1'));return}
+  if(p==n+1){rec('position == size + 1',`~position == size + 1~ is true (${p} == ${n+1}), so ~insertLast(item)~ runs and we return.`);insLast(ALL('position == size + 1'));return}
+  rec('position == 1','~position == 1~ is false.');rec('position == size + 1',`~position == size + 1~ is false (${p} != ${n+1}). The node goes in the middle.`);
+  st.ptr.current=0;rec('current = head','~current~ starts at the head (position 1).');
+  let i=1;st.v.index=1;rec('int index','~index~ tracks the position of ~current~. It starts at 1.');
+  while(i<p-1){rec('while (index',`~index < position - 1~ means ${i} < ${p-1}: true, so current moves forward.`);st.ptr.current=o[i];rec('current = current.next',`~current = current.next~: current is now at position ${i+1}.`);i++;st.v.index=i;rec('index++',`~index++~: index is now ${i}.`)}
+  rec('while (index',`${i} < ${p-1} is false: leave the loop. ~current~ is at position ${p-1}, just before the place for the new node.`);
+  mkN(p-1);const cu=st.ptr.current,af=o[p-1];
+  rec('newNode = new','~newNode~ holds 50 and is not linked yet (drawn above the list).');
+  N.new.n=af;rec('newNode.next = current.next','~newNode.next = current.next~: the new node points to the node that will follow it. Order matters: if we changed ~current.next~ first, we would lose the rest of the list.',['new.n']);
+  if(D){N.new.p=cu;rec('newNode.prev = current','~newNode.prev = current~: the new node points back to the node before it.',['new.p']);
+   N[af].p='new';rec('current.next.prev = newNode','~current.next.prev = newNode~: the node after points back to the new node. (The extra step the doubly list needs.)',[af+'.p'])}
+  N[cu].n='new';o.splice(p-1,0,'new');land();
+  rec('current.next = newNode',`~current.next = newNode~: current now points to the new node. It is linked in at position ${p}.`,[cu+'.n']);
+  sz({sz:'size++'},'++')}
+ else if(OP==='dp'){
+  st.v={position:p,size:n};
+  rec('public void',`~deleteAtPosition(${p})~ runs on ${list}. Positions are 1-based. ${kind}`);
+  rec('head == null',n?'~head == null~ is false: the list has nodes.':emptyMsg);if(!n)return;
+  rec('position < 1',`Validation: ${p} is between 1 and ~size~ (${n}), so it is valid.`);
+  if(p==1){rec('position == 1','~position == 1~ is true, so ~deleteFirst()~ runs and we return.');delFirst(ALL('position == 1'));return}
+  if(p==n){rec('position == size)','~position == size~ is true, so ~deleteLast()~ runs and we return.');delLast(ALL('position == size)'));return}
+  rec('position == 1','~position == 1~ is false.');rec('position == size)','~position == size~ is false. The node is in the middle.');
+  st.ptr.current=0;rec('current = head','~current~ starts at the head (position 1).');
+  const stop=D?p:p-1;let i=1;st.v.index=1;rec('int index','~index~ tracks the position of ~current~. It starts at 1.');
+  while(i<stop){rec('while (index',`~index < position${D?'':' - 1'}~ means ${i} < ${stop}: true, so current moves forward.`);st.ptr.current=o[i];rec('current = current.next',`~current = current.next~: current is now at position ${i+1}.`);i++;st.v.index=i;rec('index++',`~index++~: index is now ${i}.`)}
+  rec('while (index',`${i} < ${stop} is false: leave the loop. `+(D?`~current~ is the node to delete (position ${p}). A doubly node can reach its neighbours, so we stop on it.`:`~current~ is the node before the one to delete (position ${p-1}). A singly node cannot go back, so we stop one early.`));
+  const cu=st.ptr.current,tg=D?cu:o[p-1],bf=o[p-2],af=o[p];
+  st.fl[tg]=p-1;
+  if(D){
+   rec('current.prev.next','The node to delete is lifted up only to keep the arrows readable. It is still linked to both neighbours.');
+   N[bf].n=af;o.splice(p-1,1);rec('current.prev.next','~current.prev.next = current.next~: the node before now points forward to the node after.',[bf+'.n']);
+   N[af].p=bf;rec('current.next.prev','~current.next.prev = current.prev~: the node after now points back to the node before.',[af+'.p']);
+   N[tg].n=null;rec('current.next = null','~current.next = null~: cut the deleted node’s forward link.',[tg+'.n']);
+   N[tg].p=null;rec('current.prev = null','~current.prev = null~: cut its backward link. Now nothing points to it.',[tg+'.p']);
+  }else{
+   st.ptr['current.next']=tg;
+   rec('current.next = current.next.next','~current.next~ is the node to delete (lifted up for clarity). ~current.next.next~ is the node after it.');
+   N[cu].n=af;o.splice(p-1,1);delete st.ptr['current.next'];
+   rec('current.next = current.next.next','~current.next = current.next.next~: current skips over the deleted node and points to the one after it.',[cu+'.n']);
+  }
+  st.v.size=n-1;rec('size--',`~size--~: ${pl(n-1)} left. The deleted node (red, dashed) is unreachable, so Java’s garbage collector can free it.`)}
+ else if(OP==='se'){
+  const v=p,cond=C?'index <= size':'current != null';
+  rec('public int',`~search(${v})~ looks for ${v} and returns its 1-based position, or -1 if it is not in the list. ${kind}`);
+  st.ptr.current=o[0];rec('current = head',n?'~current~ starts at the head.':'~current = head~ copies null: the list is empty.');
+  st.v.index=1;rec('int index','~index~ starts at 1.');
+  for(let i=0;i<n;i++){
+   rec('while (',`~${cond}~ is true${C?` (${i+1} <= ${n})`:': current is a node'}.`);
+   const hit=N[o[i]].d==v;rec('if (current.data',`~current.data == item~: ${N[o[i]].d} == ${v} is ${hit}.`);
+   if(hit){st.ptr.found=o[i];st.v.result=i+1;rec('return index',`Found! ~return index~ returns ${i+1}.`);return}
+   const mv=C||i<n-1;if(mv)st.ptr.current=o[(i+1)%n];else delete st.ptr.current;
+   rec('current = current.next',`~current = current.next~: ${mv?'move one node forward':'current becomes null'}.`);
+   st.v.index=i+2;rec('index++',`~index++~: index is now ${i+2}.`)}
+  rec('while (',`~${cond}~ is false${C?` (${n+1} <= ${n})`:': current is null'}: leave the loop.`);
+  st.v.result=-1;rec('return -1','The value is not in the list, so ~return -1~.')}
+ else{
+  const p2=C?'index <= size':'current != null',ar=D?' <-> ':' -> ';
+  rec('public void',`~printList()~ prints every node from the head to the end. ${kind}`);
+  if(C){if(!n){st.out='List is empty';rec('List is empty','~head == null~ is true: it prints “List is empty” and returns.');return}rec('head == null','~head == null~ is false.')}
+  st.ptr.current=o[0];rec('current = head',n?'~current~ starts at the head.':'~current~ is null because the list is empty.');
+  if(C){st.v.index=1;rec('int index','~index~ starts at 1.')}
+  st.out='';if(D){st.out='null <-> ';rec('print("null <-> ")','The first node has no previous node, so we print ~null~ first.')}
+  for(let i=0;i<n;i++){
+   rec('while (',`~${p2}~ is true, so print this node.`);
+   st.out+=N[o[i]].d+ar;rec('System.out.print(current.data',`Print ${N[o[i]].d}.`);
+   const mv=C||i<n-1;if(mv)st.ptr.current=o[(i+1)%n];else delete st.ptr.current;
+   rec('current = current.next',`~current = current.next~: ${mv?'move one node forward':'current becomes null'}.`);
+   if(C){st.v.index=i+2;rec('index++',`~index++~: index is now ${i+2}.`)}}
+  rec('while (',`~${p2}~ is false: leave the loop.`);
+  st.out+=C?'(back to head)':'null';rec(C?['println',1]:'println',C?'The last node pointed back to the head, so we stop and finish the line.':'The last ~next~ is null, so we print ~null~ and finish the line.')}
+}
+
+const PN=['head','tail','current','current.next','temp','newNode','found'],COL={head:'#0B7285',tail:'#7B2D8E',current:'#D9480F','current.next':'#C92A2A',temp:'#C92A2A',newNode:'#2B8A3E',found:'#2B8A3E'};
+function lay(){LAY={fl:false,up:0,dn:1};steps.forEach(({s})=>Object.keys(s.N).forEach(id=>{const c=PN.filter(nm=>s.ptr[nm]!==undefined&&String(s.ptr[nm])===id).length;if(s.fl[id]!==undefined){LAY.fl=true;LAY.up=Math.max(LAY.up,c)}else LAY.dn=Math.max(LAY.dn,c)}))}
+function draw(S,ch){
+ const D=T==='d',C=T==='c',h=110,dw=90,lw=44,w=D?lw+dw+lw:dw+lw,sp=D?250:200,ML=D?110:60,W=ML+5*sp+40,dx=D?lw:0,PH=58,PG=8,ny=D?30:h/2,py2=h-30;
+ const F=LAY.fl?(LAY.up?LAY.up*(PH+PG)+22:18):0,TT=LAY.fl?F+h+(C?100:84):(C?70:12),LY=TT-48,H=TT+h+18+LAY.dn*(PH+PG)+8;
+ const slot={};S.order.forEach((x,i)=>slot[x]=i);
+ const pos=id=>{const f=S.fl[id],fl=f!==undefined;return{x:ML+(fl?f:slot[id])*sp,y:fl?F:TT,f:fl}};
+ const ids=Object.keys(S.N);let A='',G='',Pl='';
+ ids.forEach(id=>{
+  const a=pos(id),o=S.fl[id]!==undefined&&slot[id]===undefined,lift=S.fl[id]!==undefined&&id!=='new',nx=S.N[id],hit=S.ptr.found!==undefined&&String(S.ptr.found)===id;
+  const L=(x1,y1,x2,y2,key,path)=>{const c=ch.includes(key)?'ch':o?'fd':'',m=c==='ch'?2:c?3:1,mk=`marker-end="url(#m${m})"`;return path?`<path class="ar ${c}" d="${path}" ${mk}/>`:`<line class="ar ${c}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" ${mk}/>`};
+  const sx=a.x+w-lw/2,sy=a.y+ny,t=nx.n,c=lift?'#C92A2A':hit||id==='new'?'#2B8A3E':'#14213D',cell=(x,fl)=>`<rect x="${x}" y="${a.y}" width="${fl}" height="${h}" fill="${fl==dw?(hit?'#B2F2BB':'#D8F3E8'):'#FFE3CF'}" stroke="#14213D" stroke-width="4"/>`;
+  G+=`<g>${D?cell(a.x,lw):''}${cell(a.x+dx,dw)}${cell(a.x+dx+dw,lw)}<rect x="${a.x}" y="${a.y}" width="${w}" height="${h}" rx="8" fill="none" stroke="${c}" stroke-width="${hit?10:7}" ${lift?'stroke-dasharray="14 8"':''}/><text class="dv" x="${a.x+dx+dw/2}" y="${a.y+h/2+16}">${nx.d}</text><circle cx="${sx}" cy="${sy}" r="9" fill="#14213D"/>${D?`<circle cx="${a.x+lw/2}" cy="${a.y+py2}" r="9" fill="#14213D"/>`:''}</g>`;
+  if(t===null)A+=L(sx,sy,a.x+w+52,sy,id+'.n')+`<text class="nl" x="${a.x+w+60}" y="${sy+11}">null</text>`;
+  else{const b=pos(t);
+   if(!a.f&&!b.f&&slot[t]<=slot[id])A+=L(0,0,0,0,id+'.n',`M${sx} ${sy}V${LY}H${b.x+w/2}V${TT-6}`);
+   else if(!a.f&&!b.f)A+=L(sx,sy,b.x-6,b.y+ny,id+'.n');
+   else if(a.f&&!b.f)A+=L(sx,sy,b.x+w*.75,b.y-6,id+'.n');
+   else if(!a.f&&b.f)A+=L(sx,sy,b.x+w*.75,b.y+h+6,id+'.n')}
+  if(D){const px=a.x+lw/2,py=a.y+py2,t2=nx.p;
+   if(t2===null)A+=L(px,py,a.x-52,py,id+'.p')+`<text class="nl" x="${a.x-60}" y="${py+11}" text-anchor="end">null</text>`;
+   else{const b=pos(t2);
+    if(!a.f&&!b.f)A+=L(px,py,b.x+w+6,b.y+py2,id+'.p');
+    else if(a.f&&!b.f)A+=L(px,py,b.x+w*.25,b.y-6,id+'.p');
+    else if(!a.f&&b.f)A+=L(px,py,b.x+w*.25,b.y+h+6,id+'.p')}}
+  PN.filter(nm=>S.ptr[nm]!==undefined&&String(S.ptr[nm])===id).forEach((nm,j)=>{
+   const pw=40+21*nm.length,cx=a.x+w/2,col=COL[nm],f=a.f,y=f?a.y-16-PH-j*(PH+PG):a.y+h+18+j*(PH+PG);
+   if(j==0)Pl+=`<path d="${f?`M${cx-13} ${a.y-16}H${cx+13}L${cx} ${a.y-3}z`:`M${cx-13} ${y}H${cx+13}L${cx} ${y-14}z`}" fill="${col}"/>`;
+   Pl+=`<rect x="${cx-pw/2}" y="${y}" width="${pw}" height="${PH}" rx="29" fill="${col}"/><text class="pt" x="${cx}" y="${y+41}">${nm}</text>`});
+ });
+ const mk=[['1','#14213D'],['2','#E8590C'],['3','#9AA5B1']].map(([i,c])=>`<marker id="m${i}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="26" markerHeight="26" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`).join('');
+ return`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Linked list diagram"><defs>${mk}</defs>${G}${A}${Pl}${ids.length?'':`<text class="nl" x="${W/2}" y="${TT+h/2+12}" text-anchor="middle">empty list</text>`}</svg>`;
+}
+
+function render(){
+ const s=steps[k];
+ $('code').innerHTML=cd.map((l,i)=>`<span class="l${i===s.ln?' on':''}">${E(l)||' '}</span>`).join('');
+ const on=document.querySelector('.l.on'),c=$('cb');if(on)c.scrollTop=on.offsetTop-c.clientHeight/2+on.offsetHeight/2;
+ const nul=[];if(s.s.ptr.head===undefined)nul.push('head');if(T!=='s'&&s.s.ptr.tail===undefined)nul.push('tail');
+ $('vars').innerHTML=Object.entries(s.s.v).map(([a,b])=>`<span>${a} = <b>${b}</b></span>`).join('')+nul.map(a=>`<span>${a} = <b>null</b></span>`).join('')+(s.s.out!==undefined?`<span style="flex-basis:100%">output: <b>${E(s.s.out)}</b></span>`:'');
+ $('sv').innerHTML=draw(s.s,s.ch);
+ $('exp').innerHTML=`<p>${X(s.txt)}</p>`;
+ $('ct').textContent=`Step ${k+1} / ${steps.length}`;
+ $('pl').textContent=tm?'Pause':'Play';
+ document.querySelectorAll('.seg button').forEach(b=>{const g=b.parentNode.id;b.classList.toggle('on',b.dataset.v===(g==='tp'?T:R.className))});
+}
+const stop=()=>{clearInterval(tm);tm=null};
+function start(){
+ stop();let opts=[];
+ if(OP==='ip')opts=Array.from({length:LS+1},(_,i)=>i+1);else if(OP==='dp')opts=LS?Array.from({length:LS},(_,i)=>i+1):[1];else if(OP==='se')opts=[...V0.slice(0,LS),99];
+ $('al').style.display=opts.length?'':'none';$('an').textContent=OP==='se'?'value':'position';
+ if(opts.length&&!opts.includes(P))P=opts[Math.floor((opts.length-1)/2)];
+ $('ps').innerHTML=opts.map((x,i)=>`<option value="${x}"${x===P?' selected':''}>${OP==='se'?(x==99?'99 (not found)':x):x+(i==0?' (first)':i==opts.length-1?' (last)':'')}</option>`).join('');
+ R.style.setProperty('--bh',$('bar').offsetHeight+'px');gen();lay();k=0;render();
+}
+document.querySelectorAll('.seg').forEach(g=>g.onclick=e=>{const v=e.target.dataset.v;if(!v)return;if(g.id==='tp')T=v;else R.className=v;start()});
+$('os').onchange=e=>{OP=e.target.value;start()};
+$('ls').onchange=e=>{LS=+e.target.value;start()};
+$('ps').onchange=e=>{P=+e.target.value;start()};
+$('nx').onclick=()=>{if(k<steps.length-1){k++;render()}};
+$('pr').onclick=()=>{if(k>0){k--;render()}};
+$('rs').onclick=()=>{stop();k=0;render()};
+$('pl').onclick=()=>{if(tm){stop();render();return}if(k>=steps.length-1)k=0;tm=setInterval(()=>{if(k<steps.length-1){k++;render()}else{stop();render()}},1700);render()};
+addEventListener('keydown',e=>{if(e.target.tagName==='SELECT')return;if(e.key==='ArrowRight')$('nx').click();if(e.key==='ArrowLeft')$('pr').click()});
+addEventListener('resize',()=>R.style.setProperty('--bh',$('bar').offsetHeight+'px'));
+R.className='h';start();
+</script></body></html>
